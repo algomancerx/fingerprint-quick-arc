@@ -2,6 +2,7 @@ package com.quickarc.app.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -37,16 +37,22 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.quickarc.R
 import com.quickarc.app.data.ShortcutRepository
 import com.quickarc.app.ui.components.ActionIcon
@@ -219,12 +225,12 @@ private fun ModuleStatusCard(isModuleActive: Boolean) {
     val containerColor = if (isModuleActive) {
         MaterialTheme.colorScheme.primaryContainer
     } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
+        MaterialTheme.colorScheme.secondaryContainer
     }
     val contentColor = if (isModuleActive) {
         MaterialTheme.colorScheme.onPrimaryContainer
     } else {
-        MaterialTheme.colorScheme.onSurface
+        MaterialTheme.colorScheme.onSecondaryContainer
     }
 
     Surface(
@@ -259,7 +265,7 @@ private fun ModuleStatusCard(isModuleActive: Boolean) {
                         "Enable Quick-Arc for SystemUI in LSPosed"
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = contentColor.copy(alpha = 0.8f)
+                    color = contentColor.copy(alpha = 0.85f)
                 )
             }
         }
@@ -273,6 +279,10 @@ private fun ShortcutSlotsCard(
     onEditSlot: (Int) -> Unit,
     onSwapSlots: (Int, Int) -> Unit
 ) {
+    val density = LocalDensity.current
+    val rowHeightPx = with(density) { 72.dp.toPx() }
+    val latestOnSwapSlots by rememberUpdatedState(onSwapSlots)
+
     ElevatedCard(
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.elevatedCardColors(
@@ -296,7 +306,8 @@ private fun ShortcutSlotsCard(
                         SegmentedButton(
                             selected = config.iconCount == count,
                             onClick = { onIconCountChange(count) },
-                            shape = SegmentedButtonDefaults.itemShape(index = idx, count = 4)
+                            shape = SegmentedButtonDefaults.itemShape(index = idx, count = 4),
+                            icon = {}
                         ) {
                             Text(count.toString())
                         }
@@ -307,13 +318,27 @@ private fun ShortcutSlotsCard(
             Spacer(modifier = Modifier.height(14.dp))
 
             val active = config.activeSlots()
+            var draggingIndex by remember { mutableStateOf<Int?>(null) }
+            var dragOffsetY by remember { mutableFloatStateOf(0f) }
+
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 active.forEachIndexed { index, slot ->
+                    val isDragging = draggingIndex == index
                     Surface(
                         shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        color = if (isDragging) {
+                            MaterialTheme.colorScheme.surfaceContainerHighest
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        },
+                        tonalElevation = if (isDragging) 6.dp else 0.dp,
+                        shadowElevation = if (isDragging) 6.dp else 0.dp,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .zIndex(if (isDragging) 1f else 0f)
+                            .graphicsLayer {
+                                translationY = if (isDragging) dragOffsetY else 0f
+                            }
                             .clip(RoundedCornerShape(18.dp))
                             .clickable { onEditSlot(slot.index) }
                     ) {
@@ -342,17 +367,50 @@ private fun ShortcutSlotsCard(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
-                            if (index > 0) {
-                                IconButton(
-                                    onClick = { onSwapSlots(index, index - 1) },
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_drag_handle),
-                                        contentDescription = "Move earlier",
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .pointerInput(active.size, index) {
+                                        detectVerticalDragGestures(
+                                            onDragStart = {
+                                                draggingIndex = index
+                                                dragOffsetY = 0f
+                                            },
+                                            onDragEnd = {
+                                                draggingIndex = null
+                                                dragOffsetY = 0f
+                                            },
+                                            onDragCancel = {
+                                                draggingIndex = null
+                                                dragOffsetY = 0f
+                                            },
+                                            onVerticalDrag = { _, dragAmount ->
+                                                val currentIdx = draggingIndex ?: return@detectVerticalDragGestures
+                                                dragOffsetY += dragAmount
+                                                if (dragOffsetY > rowHeightPx * 0.65f &&
+                                                    currentIdx < active.lastIndex
+                                                ) {
+                                                    latestOnSwapSlots(currentIdx, currentIdx + 1)
+                                                    draggingIndex = currentIdx + 1
+                                                    dragOffsetY -= rowHeightPx
+                                                } else if (dragOffsetY < -rowHeightPx * 0.65f &&
+                                                    currentIdx > 0
+                                                ) {
+                                                    latestOnSwapSlots(currentIdx, currentIdx - 1)
+                                                    draggingIndex = currentIdx - 1
+                                                    dragOffsetY += rowHeightPx
+                                                }
+                                            }
+                                        )
+                                    }
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_drag_handle),
+                                    contentDescription = "Drag to reorder",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
+                                )
                             }
                         }
                     }
