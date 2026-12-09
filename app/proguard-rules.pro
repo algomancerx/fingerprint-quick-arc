@@ -1,0 +1,3 @@
+-keep class com.quickarc.xposed.HookEntry { *; }
+-keep class com.quickarc.xposed.adapters.** { *; }
+-keepattributes *Annotation*
