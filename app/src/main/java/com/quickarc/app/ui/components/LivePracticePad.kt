@@ -61,31 +61,34 @@ fun LivePracticePad(
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
 
+    val latestConfig by androidx.compose.runtime.rememberUpdatedState(config)
+    val latestOnActionTriggered by androidx.compose.runtime.rememberUpdatedState(onActionTriggered)
+
     val deadZonePx = with(density) { config.deadZoneRadiusDp.dp.toPx() }
     var gestureState by remember { mutableStateOf<GestureState>(GestureState.Idle) }
     var lastResult by remember { mutableStateOf<String?>(null) }
     var padSize by remember { mutableStateOf(IntSize.Zero) }
     var holdTimerJob by remember { mutableStateOf<Job?>(null) }
 
-    val callbacks = remember(config, view) {
+    val callbacks = remember(view) {
         object : GestureCallbacks {
             override fun onArcOpened() {
-                if (config.hapticsEnabled) {
+                if (latestConfig.hapticsEnabled) {
                     view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                 }
             }
 
             override fun onSlotSnapped(slotIndex: Int) {
-                if (config.hapticsEnabled) {
+                if (latestConfig.hapticsEnabled) {
                     view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
                 }
             }
 
             override fun onExecuteSlot(slotIndex: Int) {
-                val action = config.activeSlots().getOrNull(slotIndex)?.action
+                val action = latestConfig.activeSlots().getOrNull(slotIndex)?.action
                 if (action != null) {
                     lastResult = "Launched: ${action.label}"
-                    onActionTriggered(action)
+                    latestOnActionTriggered(action)
                 } else {
                     lastResult = "Empty slot ${slotIndex + 1}"
                 }
@@ -98,9 +101,9 @@ fun LivePracticePad(
     }
 
     val engine = remember {
-        GestureEngine(config = config, deadZoneRadiusPx = deadZonePx, callbacks = callbacks)
+        GestureEngine(config = latestConfig, deadZoneRadiusPx = deadZonePx, callbacks = callbacks)
     }
-    engine.updateConfig(config, deadZonePx)
+    engine.updateConfig(latestConfig, deadZonePx)
 
     val isHolding = gestureState is GestureState.Holding
     val isArcOpen = gestureState is GestureState.ArcOpen
