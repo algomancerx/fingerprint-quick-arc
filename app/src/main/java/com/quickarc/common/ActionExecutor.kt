@@ -79,6 +79,14 @@ object ActionExecutor {
             }
             BuiltInAction.FLASHLIGHT -> toggleFlashlight(context)
             BuiltInAction.RINGER_TOGGLE -> toggleRingerMode(context)
+            BuiltInAction.ADD_EVENT -> {
+                val intent = Intent().apply {
+                    setClassName(QuickArcPrefs.PACKAGE_NAME, "${QuickArcPrefs.PACKAGE_NAME}.app.AddEventActivity")
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                }
+                context.startActivity(intent)
+                true
+            }
         }
     }
 

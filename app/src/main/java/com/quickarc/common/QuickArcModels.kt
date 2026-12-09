@@ -7,7 +7,8 @@ import kotlinx.serialization.Serializable
 enum class BuiltInAction(val title: String) {
     WEB_SEARCH("Web Search"),
     FLASHLIGHT("Flashlight"),
-    RINGER_TOGGLE("Silent / Ringer")
+    RINGER_TOGGLE("Silent / Ringer"),
+    ADD_EVENT("Add Event")
 }
 
 @Serializable

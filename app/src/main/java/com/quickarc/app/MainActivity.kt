@@ -35,6 +35,8 @@ class MainActivity : ComponentActivity() {
                     prefs.getString(QuickArcPrefs.KEY_LAST_CRASH_REASON, null)
                 }
 
+                var showAddEventSheet by remember { mutableStateOf(false) }
+
                 HomeScreen(
                     config = config,
                     isModuleActive = isModuleActive,
@@ -54,9 +56,22 @@ class MainActivity : ComponentActivity() {
                         safeModeEnabled = false
                     },
                     onTestExecuteAction = { action ->
-                        ActionExecutor.execute(this, action)
+                        if (action is com.quickarc.common.ShortcutAction.BuiltIn &&
+                            action.action == com.quickarc.common.BuiltInAction.ADD_EVENT
+                        ) {
+                            showAddEventSheet = true
+                        } else {
+                            ActionExecutor.execute(this, action)
+                        }
                     }
                 )
+
+                if (showAddEventSheet) {
+                    com.quickarc.app.ui.screens.AddEventSheet(
+                        hapticsEnabled = config.hapticsEnabled,
+                        onDismiss = { showAddEventSheet = false }
+                    )
+                }
             }
         }
     }

@@ -41,6 +41,13 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".app.AddEventActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.QuickArc.Translucent"
+            android:windowSoftInputMode="adjustResize" />
+
     </application>
 
 </manifest>

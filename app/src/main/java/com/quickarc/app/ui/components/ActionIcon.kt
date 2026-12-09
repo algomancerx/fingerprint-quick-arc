@@ -23,6 +23,7 @@ fun builtInIconRes(action: BuiltInAction): Int = when (action) {
     BuiltInAction.WEB_SEARCH -> R.drawable.ic_search
     BuiltInAction.FLASHLIGHT -> R.drawable.ic_flashlight_on
     BuiltInAction.RINGER_TOGGLE -> R.drawable.ic_notifications_off
+    BuiltInAction.ADD_EVENT -> R.drawable.ic_event
 }
 
 @Composable
