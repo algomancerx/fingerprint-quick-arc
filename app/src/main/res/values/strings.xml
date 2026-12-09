@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Quick-Arc</string>
+    <string name="xposed_description">Under-display fingerprint hold-and-slide radial shortcut launcher</string>
+</resources>
