@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   build:
@@ -30,13 +31,33 @@ jobs:
           gradle-version: '8.10.2'
 
       - name: Run unit tests
-        run: gradle testDebugUnitTest
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest --stacktrace 2>&1 | tee build.log
 
       - name: Build Debug APK
-        run: gradle assembleDebug
+        run: |
+          set -o pipefail
+          gradle assembleDebug --stacktrace 2>&1 | tee -a build.log
 
       - name: Build Release APK (unsigned)
-        run: gradle assembleRelease
+        run: |
+          set -o pipefail
+          gradle assembleRelease --stacktrace 2>&1 | tee -a build.log
+
+      - name: Report CI Failure to Issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          {
+            echo "CI Run #${{ github.run_number }} failed on commit \`${{ github.sha }}\`."
+            echo ""
+            echo '```text'
+            tail -n 120 build.log || echo "No build.log generated"
+            echo '```'
+          } > issue_body.md
+          gh issue create --title "CI Failure #${{ github.run_number }}" --body-file issue_body.md
 
       - name: Prepare Obtainium APK
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
