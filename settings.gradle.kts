@@ -18,6 +18,12 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven {
+            url = uri("https://maven.aliyun.com/repository/public")
+            content {
+                includeGroup("de.robv.android.xposed")
+            }
+        }
+        maven {
             url = uri("https://api.xposed.info/")
         }
     }
