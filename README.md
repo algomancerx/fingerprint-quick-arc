@@ -1,6 +1,6 @@
 # Fingerprint Quick-Arc
 
-Open-source Android LSPosed module for devices with **under-display (optical or ultrasonic) fingerprint sensors**.
+Open-source Android LSPosed module for devices with **under-display (optical or ultrasonic) fingerprint sensors**, bringing **Xiaomi's (MIUI / HyperOS) fingerprint unlock quick-shortcut gesture** to AOSP and other Android ROMs.
 
 When you unlock your phone and keep your thumb pressed on the scanner for an extra beat (~350 ms), a blurred Material 3 Expressive overlay and a radial arc of 2–5 shortcuts appear directly above your thumb. Slide toward an icon and release to launch an app, direct app shortcut, or built-in quick action.
 
