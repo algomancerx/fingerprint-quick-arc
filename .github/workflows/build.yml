@@ -7,6 +7,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -34,6 +37,20 @@ jobs:
 
       - name: Build Release APK (unsigned)
         run: gradle assembleRelease
+
+      - name: Prepare Obtainium APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: cp app/build/outputs/apk/debug/app-debug.apk quick-arc-nightly.apk
+
+      - name: Publish Nightly Pre-release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-nightly.${{ github.run_number }}
+          name: Quick-Arc Nightly #${{ github.run_number }}
+          prerelease: true
+          generate_release_notes: true
+          files: quick-arc-nightly.apk
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
